@@ -28,11 +28,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - name: Run unit tests
-        run: pnpm --filter @hashrock/ono test
+      - name: Run all workspace tests
+        run: pnpm test
 
-      - name: Run snapshot tests
-        run: pnpm --filter @hashrock/ono test:snapshot
+      - name: Run typecheck
+        run: pnpm --filter @hashrock/ono typecheck
+
+      - name: Build visual-editor library
+        run: pnpm --filter @hashrock/ono-visual-editor build
 
       - name: Test CLI commands
         run: |

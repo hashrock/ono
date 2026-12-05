@@ -18,22 +18,42 @@ function transformsFor(filename) {
   return ["jsx"];
 }
 
+const JSX_IMPORT_SOURCE_PRAGMA = /(?:\/\*[\s\S]*?@jsxImportSource\b[\s\S]*?\*\/|\/\/[^\n]*@jsxImportSource\b)/;
+const NAMESPACED_JSX_ATTR = /<[A-Za-z][^>]*\s[a-zA-Z_][\w-]*:[a-zA-Z_][\w-]*\s*=/;
+
 /**
  * @param {string} source
  * @param {string} filename
  * @param {import("sucrase").Transform[]} extra
  */
 function run(source, filename, extra) {
-  return transform(source, {
-    transforms: [...transformsFor(filename), ...extra],
-    jsxRuntime: "classic",
-    jsxPragma: "h",
-    jsxFragmentPragma: "Fragment",
-    production: true,
-    disableESTransforms: true,
-    preserveDynamicImport: true,
-    filePath: filename,
-  }).code;
+  if (JSX_IMPORT_SOURCE_PRAGMA.test(source)) {
+    throw new Error(
+      `${filename}: @jsxImportSource pragma is not supported; Ono uses classic JSX mode (h/Fragment) automatically.`,
+    );
+  }
+  try {
+    return transform(source, {
+      transforms: [...transformsFor(filename), ...extra],
+      jsxRuntime: "classic",
+      jsxPragma: "h",
+      jsxFragmentPragma: "Fragment",
+      production: true,
+      disableESTransforms: true,
+      preserveDynamicImport: true,
+      filePath: filename,
+    }).code;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes("Expected either /> or > at the end of the tag") &&
+      NAMESPACED_JSX_ATTR.test(source)
+    ) {
+      error.message +=
+        ' (Namespaced JSX attributes like xlink:href are not supported; use spread syntax: {...{ "xlink:href": "..." }})';
+    }
+    throw error;
+  }
 }
 
 /**
