@@ -60,3 +60,17 @@ test("transformJSX - syntax error reports file, line and column", () => {
     (error) => /pages\/broken\.jsx/.test(error.message) && /\(2:\d+\)/.test(error.message),
   );
 });
+
+test("transformJSX - rejects @jsxImportSource pragma with actionable error", () => {
+  assert.throws(
+    () => transformJSX(`/** @jsxImportSource @hashrock/ono */\nexport default () => <div />;`, "pages/index.jsx"),
+    /@jsxImportSource pragma is not supported/,
+  );
+});
+
+test("transformJSX - explains workaround for namespaced JSX attributes", () => {
+  assert.throws(
+    () => transformJSX(`export default () => <svg><use xlink:href="#icon" /></svg>;`, "pages/icon.jsx"),
+    /Namespaced JSX attributes.*spread syntax/,
+  );
+});

@@ -233,3 +233,16 @@ test("bundle - dynamic import() text does not confuse the bundler", async () => 
   );
   assert.strictEqual(entryModule.isFn, true);
 });
+
+test("bundle - top-level await is unsupported and fails at evaluation", async () => {
+  await assert.rejects(
+    () =>
+      evaluate(
+        {
+          "index.js": `const x = await Promise.resolve(1);\nexport default x;`,
+        },
+        "index.js",
+      ),
+    SyntaxError,
+  );
+});
